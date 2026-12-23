@@ -20,6 +20,8 @@ button{width:100%;padding:15px;background:#22c55e;color:#fff;border:none;border-
 .linha b{font-size:16px}
 .verde{color:#16a34a}.vermelho{color:#dc2626}.azul{color:#2563eb}
 .destaque{background:#fef9c3;padding:12px;border-radius:10px;text-align:center;margin-top:10px}
+.alerta{background:#fef3c7;color:#92400e;padding:10px;border-radius:10px;margin-top:10px;font-size:14px}
+.alertaVermelho{background:#fee2e2;color:#991b1b;padding:10px;border-radius:10px;margin-top:10px;font-size:14px;font-weight:bold}
 /* TRAVA */
 #trava{position:fixed;top:0;left:0;right:0;bottom:0;background:#0f172a;z-index:999;padding:20px;text-align:center;overflow:auto;display:none}
 #trava .box{background:#1e293b;padding:20px;border-radius:15px;margin-top:20px}
@@ -31,6 +33,17 @@ button{width:100%;padding:15px;background:#22c55e;color:#fff;border:none;border-
 <body>
 <h1>🚛 FRETE LUCRATIVO</h1>
 <p class="sub">Feito por - Bosco - Lucro mínimo 20%</p>
+<div class="card">
+<h3 style="margin:0">🔧 MANUTENÇÃO DO CAMINHÃO</h3>
+<p style="font-size:12px;color:#94a3b8;margin:5px 0">Preenche uma vez. O app salva e avisa quando tiver perto.</p>
+<label>Km atual do caminhão</label><input id="kmAtual" type="number" value="350000">
+<label>Km da última troca de óleo (R$ 3.000 / 10.000 km)</label><input id="kmOleo" type="number" value="342000">
+<label>Km da última troca de pneus (R$ 6.000 / 80.000 km)</label><input id="kmPneu" type="number" value="300000">
+<label>Km da última troca de correia (R$ 800 / 100.000 km)</label><input id="kmCorreia" type="number" value="300000">
+<label>Km da última revisão de freio (R$ 1.500 / 50.000 km)</label><input id="kmFreio" type="number" value="320000">
+<button onclick="salvarManutencao()" style="background:#2563eb">SALVAR MANUTENÇÃO</button>
+<div id="alertas"></div>
+</div>
 <div class="card">
 <label>1. Distância da ida (km)</label><input id="dist" type="number" value="255">
 <label>2. Média do caminhão (km/l)</label><input id="media" type="number" value="2.8" step="0.1">
@@ -46,6 +59,7 @@ button{width:100%;padding:15px;background:#22c55e;color:#fff;border:none;border-
 <div class="result" id="res" style="display:none">
 <div class="linha"><span>Km total</span><b id="rKm"></b></div>
 <div class="linha"><span>Custo com diesel</span><b id="rDiesel"></b></div>
+<div class="linha"><span>Reserva manutenção (R$ 0,42/km)</span><b id="rManut"></b></div>
 <div class="linha"><span>Custo total</span><b id="rCusto"></b></div>
 <div class="linha"><span>Receita total</span><b id="rReceita"></b></div>
 <div class="linha"><span>LUCRO</span><b id="rLucro"></b></div>
@@ -53,6 +67,7 @@ button{width:100%;padding:15px;background:#22c55e;color:#fff;border:none;border-
 <div class="linha"><span>Falta p/ lucro ideal</span><b id="rFalta"></b></div>
 <div class="linha"><span>Frete ideal por ton.</span><b id="rTon"></b></div>
 <div class="destaque"><div>Se voltar VAZIO</div><b id="rVazio" style="font-size:22px"></b><div id="rMsg" style="font-size:13px;margin-top:5px"></div></div>
+<div id="resAlertas"></div>
 </div>
 
 <div id="trava">
@@ -75,6 +90,42 @@ button{width:100%;padding:15px;background:#22c55e;color:#fff;border:none;border-
 <script>
 if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js')}
 function fmt(v){return v.toLocaleString('pt-BR',{style:'currency',currency:'BRL'})}
+const CUSTO_MANUT_KM = 3000/10000 + 6000/80000 + 300/30000 + 800/100000 + 1500/50000;
+function salvarManutencao(){
+  localStorage.setItem('kmAtual', document.getElementById('kmAtual').value);
+  localStorage.setItem('kmOleo', document.getElementById('kmOleo').value);
+  localStorage.setItem('kmPneu', document.getElementById('kmPneu').value);
+  localStorage.setItem('kmCorreia', document.getElementById('kmCorreia').value);
+  localStorage.setItem('kmFreio', document.getElementById('kmFreio').value);
+  mostrarAlertas();
+  alert('Manutenção salva!');
+}
+function carregarManutencao(){
+  if(localStorage.getItem('kmAtual')) document.getElementById('kmAtual').value = localStorage.getItem('kmAtual');
+  if(localStorage.getItem('kmOleo')) document.getElementById('kmOleo').value = localStorage.getItem('kmOleo');
+  if(localStorage.getItem('kmPneu')) document.getElementById('kmPneu').value = localStorage.getItem('kmPneu');
+  if(localStorage.getItem('kmCorreia')) document.getElementById('kmCorreia').value = localStorage.getItem('kmCorreia');
+  if(localStorage.getItem('kmFreio')) document.getElementById('kmFreio').value = localStorage.getItem('kmFreio');
+}
+function mostrarAlertas(){
+  let atual = +document.getElementById('kmAtual').value||0;
+  let faltaOleo = 10000 - (atual - (+document.getElementById('kmOleo').value||0));
+  let faltaPneu = 80000 - (atual - (+document.getElementById('kmPneu').value||0));
+  let faltaCorreia = 100000 - (atual - (+document.getElementById('kmCorreia').value||0));
+  let faltaFreio = 50000 - (atual - (+document.getElementById('kmFreio').value||0));
+  let html = '';
+  function linha(nome, falta, valor){
+    if(falta <= 0) return '<div class="alertaVermelho">🚨 URGENTE: ' + nome + ' VENCIDO! Trocar agora - ' + fmt(valor) + '</div>';
+    if(falta <= 2000) return '<div class="alerta">⚠️ ' + nome + ': faltam ' + falta.toLocaleString('pt-BR') + ' km - já guarda ' + fmt(valor) + '</div>';
+    return '<div style="font-size:13px;color:#cbd5e1;margin-top:8px">✅ ' + nome + ': faltam ' + falta.toLocaleString('pt-BR') + ' km</div>';
+  }
+  html += linha('Óleo + filtros', faltaOleo, 3000);
+  html += linha('Pneus', faltaPneu, 6000);
+  html += linha('Correia', faltaCorreia, 800);
+  html += linha('Freio', faltaFreio, 1500);
+  document.getElementById('alertas').innerHTML = html;
+  return html;
+}
 function calcular(){
 let dist=+document.getElementById('dist').value||0;
 let media=+document.getElementById('media').value||1;
@@ -87,16 +138,18 @@ let freteRet=+document.getElementById('freteRet').value||0;
 let distRet=+document.getElementById('distRet').value||0;
 let kmTotal = tem==="SIM" ? dist+distRet : dist*2;
 let custoDiesel = kmTotal/media*diesel;
-let custoTotal = custoDiesel/0.45 + pedagio;
+let custoManut = kmTotal * CUSTO_MANUT_KM;
+let custoTotal = custoDiesel/0.45 + pedagio + custoManut;
 let receita = tem==="SIM" ? freteIda+freteRet : freteIda;
 let lucro = receita - custoTotal;
 let ideal = custoTotal*1.2;
 let falta = ideal - receita;
-let custoVazio = (dist*2/media*diesel)/0.45 + pedagio;
+let custoVazio = (dist*2/media*diesel)/0.45 + pedagio + (dist*2*CUSTO_MANUT_KM);
 let vazio = freteIda - custoVazio;
 document.getElementById('res').style.display='block';
 document.getElementById('rKm').innerText=kmTotal.toFixed(0)+' km';
 document.getElementById('rDiesel').innerText=fmt(custoDiesel);
+document.getElementById('rManut').innerText=fmt(custoManut);
 document.getElementById('rCusto').innerText=fmt(custoTotal);
 document.getElementById('rReceita').innerText=fmt(receita);
 let elLucro=document.getElementById('rLucro'); elLucro.innerText=fmt(lucro); elLucro.className=lucro>=0?'verde':'vermelho';
@@ -105,6 +158,7 @@ let elFalta=document.getElementById('rFalta'); elFalta.innerText=fmt(falta); elF
 document.getElementById('rTon').innerText=fmt(ideal/ton);
 let elVazio=document.getElementById('rVazio'); elVazio.innerText=fmt(vazio); elVazio.className=vazio>=0?'verde':'vermelho';
 document.getElementById('rMsg').innerText = vazio>=0 ? 'Pode voltar vazio tranquilo, já tem lucro!' : 'Mínimo do retorno pra não ter prejuízo: '+fmt(Math.abs(vazio));
+document.getElementById('resAlertas').innerHTML = mostrarAlertas();
 window.scrollTo(0,document.body.scrollHeight);
 }
 
@@ -129,7 +183,6 @@ function liberar(){
   let mm = String(data.getMonth()+1).padStart(2,'0');
   let yy = String(data.getFullYear()).slice(2);
   let codigoMes = 'BOSCO' + mm + yy;
-  // Aceita código do mês atual e do mês anterior
   let dataAnt = new Date(); dataAnt.setMonth(dataAnt.getMonth()-1);
   let mmAnt = String(dataAnt.getMonth()+1).padStart(2,'0');
   let yyAnt = String(dataAnt.getFullYear()).slice(2);
@@ -144,6 +197,8 @@ function liberar(){
     document.getElementById('msgCodigo').style.color = '#f87171';
   }
 }
+carregarManutencao();
+mostrarAlertas();
 verificarTrava();
 </script>
 </body>
