@@ -1,6 +1,6 @@
 {
-  "name": "Frete Lucrativo - Bosco",
-  "short_name": "Frete Bosco",
+  "name": "Frete - Ideal",
+  "short_name": "Frete Ideal",
   "description": "Calcula lucro do frete, mínimo do retorno e frete ideal com 20% de lucro",
   "start_url": ".",
   "display": "standalone",
