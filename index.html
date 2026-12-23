@@ -20,6 +20,12 @@ button{width:100%;padding:15px;background:#22c55e;color:#fff;border:none;border-
 .linha b{font-size:16px}
 .verde{color:#16a34a}.vermelho{color:#dc2626}.azul{color:#2563eb}
 .destaque{background:#fef9c3;padding:12px;border-radius:10px;text-align:center;margin-top:10px}
+/* TRAVA */
+#trava{position:fixed;top:0;left:0;right:0;bottom:0;background:#0f172a;z-index:999;padding:20px;text-align:center;overflow:auto;display:none}
+#trava .box{background:#1e293b;padding:20px;border-radius:15px;margin-top:20px}
+#trava .pix{background:#fff;color:#111;padding:12px;border-radius:10px;font-weight:bold;font-size:18px;margin:10px 0;word-break:break-all}
+#trava small{color:#94a3b8}
+#msgCodigo{margin-top:10px;font-weight:bold}
 </style>
 </head>
 <body>
@@ -48,6 +54,23 @@ button{width:100%;padding:15px;background:#22c55e;color:#fff;border:none;border-
 <div class="linha"><span>Frete ideal por ton.</span><b id="rTon"></b></div>
 <div class="destaque"><div>Se voltar VAZIO</div><b id="rVazio" style="font-size:22px"></b><div id="rMsg" style="font-size:13px;margin-top:5px"></div></div>
 </div>
+
+<div id="trava">
+<h1>🚛 FRETE LUCRATIVO</h1>
+<p>Seus 7 dias grátis acabaram!</p>
+<div class="box">
+<h2 style="margin:0">Continue por só R$ 50,00 / mês</h2>
+<p>Faça o Pix para:</p>
+<div class="pix">jbm5688@hotmail.com</div>
+<p style="font-size:14px">Depois do Pix, chame o Bosco no WhatsApp e pegue seu código de liberação.</p>
+<label style="text-align:left">Digite seu código:</label>
+<input id="codigo" type="text" placeholder="Ex: BOSCO1226" style="text-transform:uppercase">
+<button onclick="liberar()">LIBERAR APP</button>
+<div id="msgCodigo"></div>
+<small id="diasInfo"></small>
+</div>
+</div>
+
 <script>
 if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js')}
 function fmt(v){return v.toLocaleString('pt-BR',{style:'currency',currency:'BRL'})}
@@ -83,6 +106,44 @@ let elVazio=document.getElementById('rVazio'); elVazio.innerText=fmt(vazio); elV
 document.getElementById('rMsg').innerText = vazio>=0 ? 'Pode voltar vazio tranquilo, já tem lucro!' : 'Mínimo do retorno pra não ter prejuízo: '+fmt(Math.abs(vazio));
 window.scrollTo(0,document.body.scrollHeight);
 }
+
+// --- SISTEMA DE PAGAMENTO ---
+let primeiroUso = localStorage.getItem('primeiroUso');
+if(!primeiroUso){ primeiroUso = Date.now(); localStorage.setItem('primeiroUso', primeiroUso); }
+let liberadoAte = +localStorage.getItem('liberadoAte') || 0;
+let agora = Date.now();
+let diasUso = Math.floor((agora - +primeiroUso) / (1000*60*60*24));
+let diasRestantes = 7 - diasUso;
+
+function verificarTrava(){
+  if(agora < liberadoAte){ return; }
+  if(diasUso >= 7){
+    document.getElementById('trava').style.display='block';
+    document.getElementById('diasInfo').innerText = 'Você usou por ' + diasUso + ' dias grátis.';
+  }
+}
+function liberar(){
+  let codigo = document.getElementById('codigo').value.trim().toUpperCase();
+  let data = new Date();
+  let mm = String(data.getMonth()+1).padStart(2,'0');
+  let yy = String(data.getFullYear()).slice(2);
+  let codigoMes = 'BOSCO' + mm + yy;
+  // Aceita código do mês atual e do mês anterior
+  let dataAnt = new Date(); dataAnt.setMonth(dataAnt.getMonth()-1);
+  let mmAnt = String(dataAnt.getMonth()+1).padStart(2,'0');
+  let yyAnt = String(dataAnt.getFullYear()).slice(2);
+  let codigoAnt = 'BOSCO' + mmAnt + yyAnt;
+  if(codigo === codigoMes || codigo === codigoAnt || codigo === 'BOSCO-MESTRE'){
+    let novoAte = Date.now() + (30*24*60*60*1000);
+    localStorage.setItem('liberadoAte', novoAte);
+    alert('Liberado por 30 dias! Obrigado!');
+    document.getElementById('trava').style.display='none';
+  } else {
+    document.getElementById('msgCodigo').innerText = 'Código inválido! Confere com o Bosco depois do Pix.';
+    document.getElementById('msgCodigo').style.color = '#f87171';
+  }
+}
+verificarTrava();
 </script>
 </body>
 </html>
