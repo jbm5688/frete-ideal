@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Frete Lucrativo - Bosco</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0f172a">
+<style>
+*{box-sizing:border-box;font-family:Arial,sans-serif}
+body{margin:0;background:#0f172a;color:#fff;padding:15px}
+h1{text-align:center;font-size:22px;margin:5px 0}
+p.sub{text-align:center;color:#94a3b8;font-size:13px;margin:0 0 15px}
+.card{background:#1e293b;padding:15px;border-radius:15px;margin-bottom:15px}
+label{font-size:13px;color:#cbd5e1;display:block;margin-top:10px}
+input,select{width:100%;padding:12px;border-radius:10px;border:none;margin-top:4px;font-size:16px}
+button{width:100%;padding:15px;background:#22c55e;color:#fff;border:none;border-radius:12px;font-size:18px;font-weight:bold;margin-top:15px}
+.result{background:#fff;color:#111;padding:15px;border-radius:15px}
+.linha{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid #eee;font-size:15px}
+.linha b{font-size:16px}
+.verde{color:#16a34a}.vermelho{color:#dc2626}.azul{color:#2563eb}
+.destaque{background:#fef9c3;padding:12px;border-radius:10px;text-align:center;margin-top:10px}
+</style>
+</head>
+<body>
+<h1>🚛 FRETE LUCRATIVO</h1>
+<p class="sub">Feito para Bosco - Lucro mínimo 20%</p>
+<div class="card">
+<label>1. Distância da ida (km)</label><input id="dist" type="number" value="255">
+<label>2. Média do caminhão (km/l)</label><input id="media" type="number" value="2.8" step="0.1">
+<label>3. Preço do diesel (R$)</label><input id="diesel" type="number" value="7.29" step="0.01">
+<label>4. Toneladas</label><input id="ton" type="number" value="15">
+<label>5. Frete da ida (R$)</label><input id="freteIda" type="number" value="2700">
+<label>6. Pedágio total (R$) - bota 0 se não tem</label><input id="pedagio" type="number" value="0">
+<label>7. Tem retorno?</label><select id="temRetorno"><option value="NAO">NÃO</option><option value="SIM">SIM</option></select>
+<label>8. Frete do retorno (R$)</label><input id="freteRet" type="number" value="0">
+<label>9. Distância do retorno (km)</label><input id="distRet" type="number" value="0">
+<button onclick="calcular()">CALCULAR FRETE</button>
+</div>
+<div class="result" id="res" style="display:none">
+<div class="linha"><span>Km total</span><b id="rKm"></b></div>
+<div class="linha"><span>Custo com diesel</span><b id="rDiesel"></b></div>
+<div class="linha"><span>Custo total</span><b id="rCusto"></b></div>
+<div class="linha"><span>Receita total</span><b id="rReceita"></b></div>
+<div class="linha"><span>LUCRO</span><b id="rLucro"></b></div>
+<div class="linha"><span>Frete ideal (20%)</span><b class="azul" id="rIdeal"></b></div>
+<div class="linha"><span>Falta p/ lucro ideal</span><b id="rFalta"></b></div>
+<div class="linha"><span>Frete ideal por ton.</span><b id="rTon"></b></div>
+<div class="destaque"><div>Se voltar VAZIO</div><b id="rVazio" style="font-size:22px"></b><div id="rMsg" style="font-size:13px;margin-top:5px"></div></div>
+</div>
+<script>
+if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js')}
+function fmt(v){return v.toLocaleString('pt-BR',{style:'currency',currency:'BRL'})}
+function calcular(){
+let dist=+document.getElementById('dist').value||0;
+let media=+document.getElementById('media').value||1;
+let diesel=+document.getElementById('diesel').value||0;
+let ton=+document.getElementById('ton').value||1;
+let freteIda=+document.getElementById('freteIda').value||0;
+let pedagio=+document.getElementById('pedagio').value||0;
+let tem=document.getElementById('temRetorno').value;
+let freteRet=+document.getElementById('freteRet').value||0;
+let distRet=+document.getElementById('distRet').value||0;
+let kmTotal = tem==="SIM" ? dist+distRet : dist*2;
+let custoDiesel = kmTotal/media*diesel;
+let custoTotal = custoDiesel/0.45 + pedagio;
+let receita = tem==="SIM" ? freteIda+freteRet : freteIda;
+let lucro = receita - custoTotal;
+let ideal = custoTotal*1.2;
+let falta = ideal - receita;
+let custoVazio = (dist*2/media*diesel)/0.45 + pedagio;
+let vazio = freteIda - custoVazio;
+document.getElementById('res').style.display='block';
+document.getElementById('rKm').innerText=kmTotal.toFixed(0)+' km';
+document.getElementById('rDiesel').innerText=fmt(custoDiesel);
+document.getElementById('rCusto').innerText=fmt(custoTotal);
+document.getElementById('rReceita').innerText=fmt(receita);
+let elLucro=document.getElementById('rLucro'); elLucro.innerText=fmt(lucro); elLucro.className=lucro>=0?'verde':'vermelho';
+document.getElementById('rIdeal').innerText=fmt(ideal);
+let elFalta=document.getElementById('rFalta'); elFalta.innerText=fmt(falta); elFalta.className=falta>0?'vermelho':'verde';
+document.getElementById('rTon').innerText=fmt(ideal/ton);
+let elVazio=document.getElementById('rVazio'); elVazio.innerText=fmt(vazio); elVazio.className=vazio>=0?'verde':'vermelho';
+document.getElementById('rMsg').innerText = vazio>=0 ? 'Pode voltar vazio tranquilo, já tem lucro!' : 'Mínimo do retorno pra não ter prejuízo: '+fmt(Math.abs(vazio));
+window.scrollTo(0,document.body.scrollHeight);
+}
+</script>
+</body>
+</html>
